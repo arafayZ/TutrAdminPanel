@@ -6,6 +6,7 @@ import Navbar from "../components/Navbar";
 import NotificationsPage from "./NotificationsPage";
 import { adminFetch } from "../api/adminClient";
 import appIcon from "../assets/app_icon1.png";
+import { useSearchParams } from "react-router-dom";
 
 // Custom Dropdown Component (unchanged)
 const CustomDropdown = ({ label, value, onChange, options }) => {
@@ -225,6 +226,9 @@ const CourseManagement = () => {
   const [enrolledStudents, setEnrolledStudents] = useState([]);
   const [isLoadingStudents, setIsLoadingStudents] = useState(false);
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const openCourseId = searchParams.get("open");
+
   // ============================================================
   // FETCH COURSES (triggered by filters/search)
   // ============================================================
@@ -267,6 +271,34 @@ const CourseManagement = () => {
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusFilter, categoryFilter, modeFilter, searchQuery]);
+
+  // ============================================================
+  // DEEP-LINK — auto-open a course from ?open=<id> query param
+  // ============================================================
+
+  // Step 1: reset filters so the target course is guaranteed to be in the list
+  useEffect(() => {
+    if (!openCourseId) return;
+    setStatusFilter("All Statuses");
+    setCategoryFilter("All Categories");
+    setModeFilter("All Modes");
+    setSearchQuery("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openCourseId]);
+
+  // Step 2: once courses are loaded and the target is found, open its details
+  useEffect(() => {
+    if (!openCourseId) return;
+    if (courses.length === 0) return;
+    if (selectedCourse?.id === Number(openCourseId)) return;
+
+    const target = courses.find((c) => c.id === Number(openCourseId));
+    if (target) {
+      handleOpenDetails(target);
+    }
+    setSearchParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openCourseId, courses]);
 
   // ============================================================
   // DERIVED — Pagination slice
@@ -802,6 +834,26 @@ const CourseManagement = () => {
                 <p className="text-xs text-gray-400">
                   Instructor: {selectedCourse.instructor}
                 </p>
+
+                {/* Status badge — Available / Unavailable */}
+                <div className="flex justify-center pt-2">
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide ${
+                      selectedCourse.status === "Available"
+                        ? "bg-green-100 text-green-700"
+                        : "bg-red-100 text-red-600"
+                    }`}
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        selectedCourse.status === "Available"
+                          ? "bg-green-600"
+                          : "bg-red-500"
+                      }`}
+                    />
+                    {selectedCourse.status}
+                  </span>
+                </div>
               </div>
             </div>
 

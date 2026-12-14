@@ -18,7 +18,11 @@ const timeAgo = (dt) => {
 };
 
 const getPriority = (type) => {
-  if (type === "NEW_REPORT" || type === "TUTOR_VERIFICATION_REQUEST") {
+  if (
+    type === "NEW_REPORT" ||
+    type === "TUTOR_VERIFICATION_REQUEST" ||
+    type === "TUTOR_DEACTIVATED"
+  ) {
     return "high";
   }
   return "normal";

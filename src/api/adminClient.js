@@ -25,12 +25,26 @@ export const adminFetch = async (path, options = {}) => {
 
   // Session expired → clear + redirect with reason
  //  401 = session expired → logout
-if (response.status === 401) {
-  localStorage.removeItem('admin_token');
-  localStorage.removeItem('admin_user');
-  window.location.href = '/login?reason=session_expired';
-  throw new Error('Session expired');
-}
+  // 401 = not authenticated → figure out why
+  if (response.status === 401) {
+    let errorCode = null;
+    try {
+      const body = await response.clone().json();
+      errorCode = body?.error || null;
+    } catch (_) { /* body wasn't JSON — ignore */ }
+
+    localStorage.removeItem('admin_token');
+    localStorage.removeItem('admin_user');
+
+    if (errorCode === 'ACCOUNT_DEACTIVATED') {
+      window.location.href = '/login?reason=deactivated';
+      throw new Error('Account deactivated');
+    }
+
+    // SESSION_EXPIRED or anything else
+    window.location.href = '/login?reason=session_expired';
+    throw new Error('Session expired');
+  }
 
 //  403 = permission denied → don't logout, throw distinct error
 if (response.status === 403) {
@@ -55,12 +69,24 @@ export const adminUpload = async (path, formData, method = 'POST') => {
   });
 
   // Session expired → clear + redirect with reason
- if (response.status === 401) {
-  localStorage.removeItem('admin_token');
-  localStorage.removeItem('admin_user');
-  window.location.href = '/login?reason=session_expired';
-  throw new Error('Session expired');
-}
+  if (response.status === 401) {
+    let errorCode = null;
+    try {
+      const body = await response.clone().json();
+      errorCode = body?.error || null;
+    } catch (_) { /* ignore */ }
+
+    localStorage.removeItem('admin_token');
+    localStorage.removeItem('admin_user');
+
+    if (errorCode === 'ACCOUNT_DEACTIVATED') {
+      window.location.href = '/login?reason=deactivated';
+      throw new Error('Account deactivated');
+    }
+
+    window.location.href = '/login?reason=session_expired';
+    throw new Error('Session expired');
+  }
 
 if (response.status === 403) {
   const err = new Error('Forbidden');

@@ -5,6 +5,7 @@ import Sidebar from "../components/Sidebar";
 import Navbar from "../components/Navbar";
 import NotificationsPage from "./NotificationsPage";
 import { adminFetch, getImageUrl } from "../api/adminClient";
+import { useSearchParams } from "react-router-dom";
 
 // ============================================================
 // HELPERS — Formatting
@@ -415,6 +416,9 @@ const TutorManagement = () => {
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
   const [emailSelection, setEmailSelection] = useState([]);
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const openTutorId = searchParams.get("open");
+
   // ============================================================
   // FETCH TUTORS LIST
   // ============================================================
@@ -451,6 +455,35 @@ const TutorManagement = () => {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusFilter, categoryFilter, modeFilter, searchQuery]);
+
+  // ============================================================
+  // DEEP-LINK — auto-open a tutor from ?open=<id> query param
+  // ============================================================
+
+  // Step 1: reset filters so the target tutor is guaranteed to be in the list
+  useEffect(() => {
+    if (!openTutorId) return;
+    setStatusFilter("All Tutors");
+    setCategoryFilter("All Categories");
+    setModeFilter("All Modes");
+    setSearchQuery("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openTutorId]);
+
+  // Step 2: once tutors are loaded and the target is found, open its drawer
+  useEffect(() => {
+    if (!openTutorId) return;
+    if (tutors.length === 0) return;
+    if (selectedTutor?.rawId === Number(openTutorId)) return;
+
+    const target = tutors.find((t) => t.rawId === Number(openTutorId));
+    if (target) {
+      handleOpenTutor(target);
+    }
+    // Always clean up the param — even if the tutor wasn't found
+    setSearchParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openTutorId, tutors]);
 
   // ============================================================
   // DERIVED — Pagination slice
@@ -1275,6 +1308,29 @@ const TutorManagement = () => {
                     <h4 className="font-bold text-gray-900 text-base">
                       {tutorDetail.name}
                     </h4>
+
+                    {/* Status badge — Active / Inactive */}
+                    <div className="flex justify-center pt-1.5">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide ${
+                          tutorDetail.status === "Active"
+                            ? "bg-green-100 text-green-700"
+                            : "bg-gray-200 text-gray-600"
+                        }`}
+                      >
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            tutorDetail.status === "Active"
+                              ? "bg-green-600"
+                              : "bg-gray-500"
+                          }`}
+                        />
+                        {tutorDetail.status === "Active"
+                          ? "Active"
+                          : "Inactive"}
+                      </span>
+                    </div>
+
                     {tutorDetail.bio && (
                       <p className="text-[11px] text-gray-500 leading-relaxed mt-1.5 px-2">
                         {tutorDetail.bio}

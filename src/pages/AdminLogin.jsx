@@ -29,10 +29,18 @@ const AdminLogin = () => {
   const [showErrorModal, setShowErrorModal] = useState(false);
 
   // Session expired handling
+  // Redirect-reason handling (session_expired / deactivated)
   useEffect(() => {
     const reason = searchParams.get("reason");
+
     if (reason === "session_expired") {
       setErrorMessage("Your session has expired. Please log in again.");
+      setShowErrorModal(true);
+      setSearchParams({}, { replace: true });
+    } else if (reason === "deactivated") {
+      setErrorMessage(
+        "Your account has been deactivated. Contact super admin.",
+      );
       setShowErrorModal(true);
       setSearchParams({}, { replace: true });
     }
@@ -241,7 +249,9 @@ const AdminLogin = () => {
             <h3 className="font-bold text-sm text-gray-900 mb-1">
               {errorMessage.includes("session has expired")
                 ? "Session Expired"
-                : "Authentication Failed"}
+                : errorMessage.includes("deactivated")
+                  ? "Account Deactivated"
+                  : "Authentication Failed"}
             </h3>
             <p className="text-xs text-gray-500 mb-5 leading-relaxed">
               {errorMessage}
